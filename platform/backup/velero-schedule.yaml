@@ -1,0 +1,16 @@
+# Velero daily schedule (also configurable via Helm values)
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: daily-platform
+  namespace: velero
+spec:
+  schedule: "0 2 * * *"
+  template:
+    ttl: 720h0m0s
+    includedNamespaces:
+      - "*"
+    excludedNamespaces:
+      - kube-system
+    snapshotVolumes: true
+    storageLocation: default

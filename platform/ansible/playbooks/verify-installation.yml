@@ -1,0 +1,14 @@
+---
+# verify-installation.yml — run platform verification script
+- name: Verify platform installation
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Run verify-install.sh
+      ansible.builtin.command: ./platform/scripts/validation/verify-install.sh
+      args:
+        chdir: "{{ playbook_dir }}/../../.."
+      register: verify
+    - name: Show verification output
+      ansible.builtin.debug:
+        var: verify.stdout_lines

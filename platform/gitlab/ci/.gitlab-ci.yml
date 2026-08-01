@@ -1,0 +1,160 @@
+# Production GitLab CI pipeline for air-gap GitOps applications
+# Include from application repos or copy as root .gitlab-ci.yml
+# Stages intentionally stop at Git commit — Argo CD performs cluster sync.
+
+stages:
+  - lint
+  - build
+  - test
+  - scan
+  - package
+  - push
+  - update-gitops
+  - notify
+  - rollback
+
+variables:
+  HARBOR_REGISTRY: "registry.corp.local"
+  HARBOR_PROJECT: "apps-dev"
+  IMAGE_NAME: "$CI_PROJECT_NAME"
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  # Kaniko builds without Docker daemon (preferred in Kubernetes executor)
+  KANIKO_IMAGE: "$HARBOR_REGISTRY/kaniko-project/executor:v1.23.2"
+  TRIVY_IMAGE: "$HARBOR_REGISTRY/aquasec/trivy:0.58.1"
+  HELM_IMAGE: "$HARBOR_REGISTRY/library/alpine/helm:3.17.0"
+  GITOPS_VALUES_PATH: "apps/$CI_PROJECT_NAME/values.yaml"
+  FF_NETWORK_PER_BUILD: "true"
+
+default:
+  image: "$HARBOR_REGISTRY/library/alpine:3.21"
+  tags:
+    - k8s
+    - airgap
+  interruptible: true
+
+# ----- lint -----
+lint:helm:
+  stage: lint
+  image: "$HELM_IMAGE"
+  script:
+    - helm lint ./helm
+    - helm template ./helm >/tmp/render.yaml
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+      changes:
+        - helm/**/*
+
+lint:dockerfile:
+  stage: lint
+  script:
+    - echo "Add hadolint from Harbor when mirrored"
+    - test -f Dockerfile
+  rules:
+    - changes:
+        - Dockerfile
+
+# ----- build (Kaniko) -----
+build:image:
+  stage: build
+  image:
+    name: "$KANIKO_IMAGE"
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {"auths":{"$HARBOR_REGISTRY":{"username":"$HARBOR_USER","password":"$HARBOR_PASSWORD"}}}
+      EOF
+    - |
+      /kaniko/executor \
+        --context "$CI_PROJECT_DIR" \
+        --dockerfile "$CI_PROJECT_DIR/Dockerfile" \
+        --destination "$HARBOR_REGISTRY/$HARBOR_PROJECT/$IMAGE_NAME:$IMAGE_TAG" \
+        --destination "$HARBOR_REGISTRY/$HARBOR_PROJECT/$IMAGE_NAME:latest" \
+        --custom-platform=linux/amd64
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# ----- test -----
+test:unit:
+  stage: test
+  script:
+    - echo "Run language-specific unit tests here (maven/npm/pytest)"
+    - echo "OK"
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# ----- scan (Trivy offline DB must be preloaded) -----
+scan:image:
+  stage: scan
+  image: "$TRIVY_IMAGE"
+  variables:
+    TRIVY_SEVERITY: "HIGH,CRITICAL"
+  script:
+    - trivy image --exit-code 1 --severity "$TRIVY_SEVERITY" --skip-db-update --offline-scan "$HARBOR_REGISTRY/$HARBOR_PROJECT/$IMAGE_NAME:$IMAGE_TAG"
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# ----- package helm -----
+package:chart:
+  stage: package
+  image: "$HELM_IMAGE"
+  script:
+    - helm package ./helm -d ./dist
+    - ls -la ./dist
+  artifacts:
+    paths:
+      - dist/*.tgz
+    expire_in: 7 days
+  rules:
+    - changes:
+        - helm/**/*
+
+# ----- push chart to Harbor OCI (optional) -----
+push:chart:
+  stage: push
+  image: "$HELM_IMAGE"
+  script:
+    - echo "$HARBOR_PASSWORD" | helm registry login "$HARBOR_REGISTRY" -u "$HARBOR_USER" --password-stdin
+    - helm push dist/*.tgz "oci://$HARBOR_REGISTRY/$HARBOR_PROJECT/charts"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - helm/**/*
+
+# ----- update GitOps repo image tag -----
+update:gitops:
+  stage: update-gitops
+  image: "$HARBOR_REGISTRY/library/alpine/git:2.47.0"
+  script:
+    - apk add --no-cache git sed
+    - git clone "https://oauth2:${GITOPS_TOKEN}@${GITOPS_REPO_HOST}/${GITOPS_REPO_PATH}" gitops
+    - cd gitops
+    - |
+      # Bump image.tag in values (yq preferred when mirrored)
+      sed -i "s/^\\([[:space:]]*tag: \\).*/\\1\"$IMAGE_TAG\"/" "$GITOPS_VALUES_PATH"
+    - git config user.email "ci@corp.local"
+    - git config user.name "GitLab CI"
+    - git add "$GITOPS_VALUES_PATH"
+    - git commit -m "chore(${CI_PROJECT_NAME}): bump image to ${IMAGE_TAG}" || echo "No changes"
+    - git push origin HEAD:main
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+notify:success:
+  stage: notify
+  script:
+    - echo "Notify internal webhook/SMTP — deployment requested via GitOps commit $IMAGE_TAG"
+  when: on_success
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# Manual rollback job — reverts GitOps tag to previous commit
+rollback:gitops:
+  stage: rollback
+  when: manual
+  script:
+    - echo "Revert GitOps commit or set previous tag, then Argo CD self-heals/syncs"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

@@ -1,0 +1,33 @@
+# NGINX Ingress Controller — platform edge
+controller:
+  image:
+    registry: registry.corp.local
+    image: ingress-nginx/controller
+    tag: "v1.12.1"
+    digest: ""
+  replicaCount: 3
+  service:
+    type: LoadBalancer # MetalLB allocates external IP
+    annotations: {}
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  config:
+    # Large GitLab/Harbor uploads
+    proxy-body-size: "0"
+    use-forwarded-headers: "true"
+  admissionWebhooks:
+    patch:
+      image:
+        registry: registry.corp.local
+        image: ingress-nginx/kube-webhook-certgen
+        tag: "v1.5.2"
+  allowSnippetAnnotations: false # security hardening
+
+imagePullSecrets:
+  - name: harbor-pull-secret

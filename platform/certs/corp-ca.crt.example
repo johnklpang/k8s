@@ -1,0 +1,5 @@
+-----BEGIN CERTIFICATE-----
+# Replace this file with your corporate root/intermediate CA certificate.
+# Copy to nodes as /usr/local/share/ca-certificates/corp-root-ca.crt
+# This example is NOT a valid certificate.
+-----END CERTIFICATE-----

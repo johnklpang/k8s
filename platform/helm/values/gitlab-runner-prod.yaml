@@ -1,0 +1,63 @@
+# GitLab Runner — Kubernetes executor (air-gap)
+# Secret gitlab-runner-secret must provide runner-token
+
+gitlabUrl: https://gitlab.corp.local
+# Use authentication token secret (chart version dependent)
+runners:
+  secret: gitlab-runner-secret
+  config: |
+    [[runners]]
+      name = "k8s-runner"
+      url = "https://gitlab.corp.local"
+      clone_url = "https://gitlab.corp.local"
+      executor = "kubernetes"
+      environment = ["DOCKER_TLS_CERTDIR="]
+      [runners.kubernetes]
+        namespace = "gitlab-runner"
+        image = "registry.corp.local/library/alpine:3.21"
+        helper_image = "registry.corp.local/gitlab/gitlab-runner-helper:x86_64-v17.8.0"
+        image_pull_secrets = ["harbor-pull-secret"]
+        poll_timeout = 180
+        cpu_request = "100m"
+        memory_request = "256Mi"
+        cpu_limit = "2"
+        memory_limit = "4Gi"
+        service_account = "gitlab-runner"
+        [runners.kubernetes.volumes]
+          [[runners.kubernetes.volumes.pvc]]
+            name = "runner-cache"
+            mount_path = "/cache"
+      [runners.cache]
+        Type = "s3"
+        Shared = true
+        [runners.cache.s3]
+          ServerAddress = "minio.corp.local"
+          BucketName = "gitlab-runner-cache"
+          BucketLocation = "us-east-1"
+          Insecure = false
+
+rbac:
+  create: true
+  clusterWideAccess: false
+
+serviceAccount:
+  create: true
+  name: gitlab-runner
+
+replicas: 2
+concurrent: 10
+
+image:
+  registry: registry.corp.local
+  image: gitlab/gitlab-runner
+  tag: alpine-v17.8.0
+
+imagePullSecrets:
+  - name: harbor-pull-secret
+
+# Cache PVC referenced above — create separately if not using MinIO cache
+# persistence for runner home optional
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi

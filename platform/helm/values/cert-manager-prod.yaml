@@ -1,0 +1,26 @@
+# cert-manager — internal PKI only (no Let's Encrypt in air-gap)
+image:
+  repository: registry.corp.local/jetstack/cert-manager-controller
+
+webhook:
+  image:
+    repository: registry.corp.local/jetstack/cert-manager-webhook
+
+cainjector:
+  image:
+    repository: registry.corp.local/jetstack/cert-manager-cainjector
+
+global:
+  imagePullSecrets:
+    - name: harbor-pull-secret
+
+crds:
+  enabled: true
+
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: true
+
+# Do not configure ClusterIssuer here with public ACME.
+# Apply platform/certs/cluster-issuer.yaml referencing internal CA secret.

@@ -1,0 +1,14 @@
+# Optional CoreDNS stub domains / hosts for internal services
+# Apply as ConfigMap rewrite per distribution; example for CoreDNS Corefile extra
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+data:
+  corp.server: |
+    corp.local:53 {
+        errors
+        cache 30
+        forward . 10.10.0.53
+    }

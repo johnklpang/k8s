@@ -1,0 +1,32 @@
+# Harbor project definitions (documentational / API automation input)
+# Apply via Harbor UI, terraform provider, or REST API after install
+projects:
+  - name: library
+    public: true
+    retention_days: 180
+  - name: platform
+    public: false
+    retention_days: 365
+  - name: apps-dev
+    public: false
+    retention_days: 30
+  - name: apps-staging
+    public: false
+    retention_days: 60
+  - name: apps-prod
+    public: false
+    retention_days: 180
+  - name: helm-charts
+    public: false
+    retention_days: 365
+
+robots:
+  - name: platform+importer
+    projects: [platform, library, helm-charts]
+    permissions: [push, pull]
+  - name: ci+gitlab-runner
+    projects: [apps-dev, apps-staging, apps-prod]
+    permissions: [push, pull]
+  - name: runtime+pull
+    projects: [apps-dev, apps-staging, apps-prod, platform, library]
+    permissions: [pull]

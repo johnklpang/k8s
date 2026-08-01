@@ -1,0 +1,14 @@
+# Global variables for air-gap platform Ansible automation
+corp_domain: corp.local
+registry_host: registry.corp.local
+ntp_server: ntp.corp.local
+dns_servers:
+  - 10.10.0.53
+api_vip: 10.20.0.10
+kubernetes_version: "1.32.2"
+containerd_version: "1.7.25"
+helm_version: "v3.17.0"
+corp_ca_path: /usr/local/share/ca-certificates/corp-root-ca.crt
+offline_packages_dir: /opt/offline/debs
+offline_binaries_dir: /opt/offline/binaries
+sysctl_file: /etc/sysctl.d/99-kubernetes-airgap.conf

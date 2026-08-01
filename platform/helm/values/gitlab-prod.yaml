@@ -1,0 +1,104 @@
+# GitLab CE Helm values — air-gapped
+# Note: Verify chart version ↔ GitLab app version matrix before promotion.
+# Harbor is the primary OCI registry; GitLab registry disabled to reduce footprint.
+
+certmanager:
+  install: false
+
+nginx-ingress:
+  enabled: false # platform ingress-nginx
+
+prometheus:
+  install: false # platform monitoring
+
+registry:
+  enabled: false # Harbor is SoR for OCI
+
+gitlab-runner:
+  install: false # separate release
+
+global:
+  edition: ce
+  hosts:
+    domain: corp.local
+    gitlab:
+      name: gitlab.corp.local
+  ingress:
+    configureCertmanager: false
+    class: nginx
+    tls:
+      enabled: true
+      secretName: gitlab-tls
+    annotations:
+      cert-manager.io/cluster-issuer: corp-ca-issuer
+      nginx.ingress.kubernetes.io/proxy-body-size: "0"
+  image:
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: harbor-pull-secret
+  minio:
+    enabled: false
+  appConfig:
+    # Disable telemetry / external dependency where supported by chart version
+    object_store:
+      enabled: true
+    lfs:
+      enabled: true
+      bucket: gitlab-lfs
+    artifacts:
+      enabled: true
+      bucket: gitlab-artifacts
+    uploads:
+      enabled: true
+      bucket: gitlab-uploads
+    packages:
+      enabled: true
+      bucket: gitlab-packages
+    backups:
+      bucket: gitlab-backups
+      tmpBucket: gitlab-tmp
+    # LDAP (enable when internal IdP ready)
+    # ldap:
+    #   servers:
+    #     main:
+    #       label: LDAP
+    #       host: ldap.corp.local
+    #       port: 636
+    #       uid: uid
+    #       bind_dn: "cn=gitlab,ou=services,dc=corp,dc=local"
+    #       encryption: simple_tls
+  smtp:
+    enabled: true
+    address: smtp.corp.local
+    port: 25
+    tls: false
+    starttls_auto: true
+
+gitlab:
+  webservice:
+    minReplicas: 2
+    maxReplicas: 4
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+  sidekiq:
+    minReplicas: 1
+    maxReplicas: 3
+  gitaly:
+    persistence:
+      size: 500Gi
+  toolbox:
+    backups:
+      objectStorage:
+        backend: s3
+
+postgresql:
+  primary:
+    persistence:
+      size: 100Gi
+
+redis:
+  master:
+    persistence:
+      size: 20Gi

@@ -1,0 +1,33 @@
+# AppProject: restricts prod apps to approved repos and namespaces
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps-prod
+  namespace: argocd
+  # finalizer prevents accidental deletion while apps exist
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Production application workloads
+  sourceRepos:
+    - https://gitlab.corp.local/apps/*
+    - https://gitlab.corp.local/platform/gitops.git
+  destinations:
+    - namespace: apps-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: "*"
+    - group: apps
+      kind: "*"
+    - group: networking.k8s.io
+      kind: "*"
+    - group: autoscaling
+      kind: "*"
+    - group: policy
+      kind: "*"
+  orphanedResources:
+    warn: true

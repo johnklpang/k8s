@@ -1,0 +1,84 @@
+---
+# prepare-servers.yml — OS hardening/prereqs for Kubernetes nodes (idempotent)
+- name: Prepare Ubuntu 24.04 servers for air-gap Kubernetes
+  hosts: k8s:haproxy
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Ensure chrony installed from offline cache when available
+      ansible.builtin.apt:
+        name: chrony
+        state: present
+        update_cache: false
+      # In air-gap, point apt to internal mirror beforehand
+
+    - name: Configure internal NTP
+      ansible.builtin.copy:
+        dest: /etc/chrony/sources.d/corp.sources
+        mode: "0644"
+        content: |
+          server {{ ntp_server }} iburst
+      notify: Restart chrony
+
+    - name: Disable swap now
+      ansible.builtin.command: swapoff -a
+      changed_when: false
+
+    - name: Disable swap in fstab
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\\s+swap\\s+.*)$'
+        replace: '# \\1'
+
+    - name: Load kernel modules
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+
+    - name: Persist modules
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/k8s.conf
+        mode: "0644"
+        content: |
+          overlay
+          br_netfilter
+
+    - name: Apply sysctl settings
+      ansible.builtin.copy:
+        dest: "{{ sysctl_file }}"
+        mode: "0644"
+        content: |
+          net.ipv4.ip_forward = 1
+          net.bridge.bridge-nf-call-iptables = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.netfilter.nf_conntrack_max = 1048576
+          fs.inotify.max_user_instances = 8192
+          fs.inotify.max_user_watches = 1048576
+          vm.swappiness = 0
+      notify: Reload sysctl
+
+    - name: Trust corporate CA if provided on controller
+      ansible.builtin.copy:
+        src: files/corp-root-ca.crt
+        dest: "{{ corp_ca_path }}"
+        mode: "0644"
+      ignore_errors: true
+      notify: Update CA certificates
+
+  handlers:
+    - name: Restart chrony
+      ansible.builtin.service:
+        name: chrony
+        state: restarted
+        enabled: true
+
+    - name: Reload sysctl
+      ansible.builtin.command: sysctl --system
+      changed_when: true
+
+    - name: Update CA certificates
+      ansible.builtin.command: update-ca-certificates
+      changed_when: true

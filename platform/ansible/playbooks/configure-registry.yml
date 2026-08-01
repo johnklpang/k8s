@@ -1,0 +1,25 @@
+---
+# configure-registry.yml — containerd hosts.toml for Harbor + CA
+- name: Configure containerd for Harbor
+  hosts: k8s
+  become: true
+  tasks:
+    - name: Create certs.d host directory
+      ansible.builtin.file:
+        path: /etc/containerd/certs.d/{{ registry_host }}
+        state: directory
+        mode: "0755"
+    - name: Write hosts.toml
+      ansible.builtin.copy:
+        dest: /etc/containerd/certs.d/{{ registry_host }}/hosts.toml
+        mode: "0644"
+        content: |
+          server = "https://{{ registry_host }}"
+          [host."https://{{ registry_host }}"]
+            capabilities = ["pull", "resolve", "push"]
+      notify: Restart containerd
+  handlers:
+    - name: Restart containerd
+      ansible.builtin.service:
+        name: containerd
+        state: restarted

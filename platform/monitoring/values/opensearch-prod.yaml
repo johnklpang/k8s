@@ -1,0 +1,32 @@
+# OpenSearch — optional long-term log/search backend
+singleNode: true # set false + replicas for HA when sized
+
+image:
+  repository: registry.corp.local/opensearchproject/opensearch
+  tag: "2.18.0"
+
+replicas: 1
+
+persistence:
+  enabled: true
+  size: 500Gi
+
+resources:
+  requests:
+    cpu: "1"
+    memory: 4Gi
+  limits:
+    cpu: "4"
+    memory: 8Gi
+
+config:
+  opensearch.yml: |
+    cluster.name: airgap-logs
+    network.host: 0.0.0.0
+    plugins.security.disabled: true # enable security plugin with internal certs in hardened builds
+
+extraEnvs:
+  - name: DISABLE_INSTALL_DEMO_CONFIG
+    value: "true"
+  - name: OPENSEARCH_JAVA_OPTS
+    value: "-Xms2g -Xmx2g"

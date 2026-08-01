@@ -1,0 +1,12 @@
+---
+# install-harbor.yml — invoke platform Harbor installer
+- name: Install Harbor via platform script
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Run install-harbor.sh
+      ansible.builtin.command: ./platform/scripts/install/install-harbor.sh
+      args:
+        chdir: "{{ playbook_dir }}/../../.."
+      environment:
+        KUBECONFIG: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"

@@ -1,0 +1,34 @@
+# ApplicationSet: generate Applications for each sample app directory
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sample-apps
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://gitlab.corp.local/platform/gitops.git
+        revision: main
+        directories:
+          - path: platform/apps/*/helm
+  template:
+    metadata:
+      name: '{{path[2]}}'
+    spec:
+      project: apps-prod
+      source:
+        repoURL: https://gitlab.corp.local/platform/gitops.git
+        targetRevision: main
+        path: '{{path}}'
+        helm:
+          valueFiles:
+            - values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: apps-prod
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

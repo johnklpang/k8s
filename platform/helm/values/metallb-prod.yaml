@@ -1,0 +1,19 @@
+# MetalLB Helm values
+controller:
+  image:
+    repository: registry.corp.local/metallb/controller
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+speaker:
+  image:
+    repository: registry.corp.local/metallb/speaker
+  frr:
+    enabled: false # L2 mode typically for lab/enterprise edge
+
+imagePullSecrets:
+  - name: harbor-pull-secret
+
+# Address pools applied via platform/configs/metallb/ipaddresspool.yaml

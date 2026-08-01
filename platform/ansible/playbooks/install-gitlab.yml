@@ -1,0 +1,10 @@
+---
+# install-gitlab.yml — invoke platform GitLab installer
+- name: Install GitLab via platform script
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Run install-gitlab.sh
+      ansible.builtin.command: ./platform/scripts/install/install-gitlab.sh
+      args:
+        chdir: "{{ playbook_dir }}/../../.."

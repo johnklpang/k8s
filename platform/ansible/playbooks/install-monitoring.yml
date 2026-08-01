@@ -1,0 +1,10 @@
+---
+# install-monitoring.yml — invoke monitoring installer
+- name: Install monitoring stack
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Run install-monitoring.sh
+      ansible.builtin.command: ./platform/scripts/install/install-monitoring.sh
+      args:
+        chdir: "{{ playbook_dir }}/../../.."
