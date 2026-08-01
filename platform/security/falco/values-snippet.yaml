@@ -1,0 +1,18 @@
+# Falco Helm value snippet — runtime security (air-gap images)
+# Merge into falco chart values during install
+image:
+  registry: registry.corp.local
+  repository: falcosecurity/falco
+
+# Drivers must be prebuilt/mirrored for the node kernel in air-gap
+driver:
+  kind: modern_ebpf
+
+falco:
+  json_output: true
+  http_output:
+    enabled: false # point to internal webhook when available
+
+# Ship alerts to stdout → Fluent Bit → Loki/OpenSearch
+collectors:
+  kubernetes: true

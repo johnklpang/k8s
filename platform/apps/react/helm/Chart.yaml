@@ -1,0 +1,6 @@
+apiVersion: v2
+name: react
+description: Sample react application Helm chart for air-gap GitOps platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

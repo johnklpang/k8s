@@ -1,0 +1,55 @@
+# MinIO — S3-compatible object storage for Harbor/GitLab/Velero
+mode: standalone # use distributed for production HA when disk topology allows
+
+image:
+  repository: registry.corp.local/minio/minio
+  tag: RELEASE.2024-12-18T13-15-44Z
+
+mcImage:
+  repository: registry.corp.local/minio/mc
+
+rootUser: "minioadmin"
+rootPassword: "CHANGE_ME_MINIO" # inject via secret in real deployments
+
+persistence:
+  enabled: true
+  size: 2Ti
+  storageClass: ""
+
+resources:
+  requests:
+    memory: 2Gi
+    cpu: 500m
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - minio.corp.local
+  tls:
+    - secretName: minio-tls
+      hosts:
+        - minio.corp.local
+  annotations:
+    cert-manager.io/cluster-issuer: corp-ca-issuer
+
+buckets:
+  - name: harbor-registry
+    policy: none
+  - name: gitlab-artifacts
+    policy: none
+  - name: gitlab-lfs
+    policy: none
+  - name: gitlab-uploads
+    policy: none
+  - name: gitlab-packages
+    policy: none
+  - name: gitlab-backups
+    policy: none
+  - name: gitlab-runner-cache
+    policy: none
+  - name: velero
+    policy: none
+
+imagePullSecrets:
+  - name: harbor-pull-secret

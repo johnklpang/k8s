@@ -1,0 +1,42 @@
+# Velero — cluster + PVC backups to MinIO
+image:
+  repository: registry.corp.local/velero/velero
+  tag: v1.15.2
+
+credentials:
+  useSecret: true
+  existingSecret: velero-credentials # aws access key style for MinIO
+
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: velero
+      default: true
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: https://minio.corp.local
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: us-east-1
+
+# CSI snapshots preferred when StorageClass supports VolumeSnapshot
+snapshotsEnabled: true
+deployNodeAgent: true # formerly restic/kopia node agent for FS backup
+
+schedules:
+  daily:
+    disabled: false
+    schedule: "0 2 * * *"
+    template:
+      ttl: 720h
+      includedNamespaces:
+        - "*"
+      excludedNamespaces:
+        - kube-system
+
+imagePullSecrets:
+  - name: harbor-pull-secret

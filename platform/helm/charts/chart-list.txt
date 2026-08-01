@@ -1,0 +1,22 @@
+# Format: <repo-name>|<repo-url>|<chart>|<version>
+# Used by download-charts.sh on a connected bastion
+
+cilium|https://helm.cilium.io|cilium|1.16.6
+metallb|https://metallb.github.io/metallb|metallb|0.14.9
+ingress-nginx|https://kubernetes.github.io/ingress-nginx|ingress-nginx|4.12.0
+jetstack|https://charts.jetstack.io|cert-manager|v1.16.2
+harbor|https://helm.goharbor.io|harbor|1.16.2
+gitlab|https://charts.gitlab.io|gitlab|8.8.0
+gitlab|https://charts.gitlab.io|gitlab-runner|0.71.0
+argo|https://argoproj.github.io/argo-helm|argo-cd|7.8.0
+prometheus-community|https://prometheus-community.github.io/helm-charts|kube-prometheus-stack|67.5.0
+grafana|https://grafana.github.io/helm-charts|loki|6.24.0
+grafana|https://grafana.github.io/helm-charts|fluent-bit|0.47.0
+minio|https://charts.min.io|minio|5.4.0
+vmware-tanzu|https://vmware-tanzu.github.io/helm-charts|velero|7.2.1
+bitnami|https://charts.bitnami.com/bitnami|sealed-secrets|2.16.0
+kyverno|https://kyverno.github.io/kyverno|kyverno|3.3.4
+falcosecurity|https://falcosecurity.github.io/charts|falco|4.19.0
+metrics-server|https://kubernetes-sigs.github.io/metrics-server|metrics-server|3.12.2
+opensearch|https://opensearch-project.github.io/helm-charts|opensearch|2.29.0
+opensearch|https://opensearch-project.github.io/helm-charts|opensearch-dashboards|2.25.0

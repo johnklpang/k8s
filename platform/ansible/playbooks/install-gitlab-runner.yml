@@ -1,0 +1,12 @@
+---
+# install-gitlab-runner.yml — install runner (token file required)
+- name: Install GitLab Runner
+  hosts: control_plane[0]
+  become: false
+  vars:
+    runner_token_file: /secure/gitlab-runner.token
+  tasks:
+    - name: Run install-runner.sh
+      ansible.builtin.command: ./platform/scripts/install/install-runner.sh --token-file {{ runner_token_file }}
+      args:
+        chdir: "{{ playbook_dir }}/../../.."

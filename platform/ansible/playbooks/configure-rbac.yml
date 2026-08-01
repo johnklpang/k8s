@@ -1,0 +1,15 @@
+---
+# configure-rbac.yml — apply baseline RBAC manifests
+- name: Configure platform RBAC
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Apply security RBAC if present
+      ansible.builtin.command: kubectl apply -f platform/security/rbac/
+      args:
+        chdir: "{{ playbook_dir }}/../../.."
+      register: rbac
+      failed_when: false
+    - name: Show result
+      ansible.builtin.debug:
+        var: rbac.stdout

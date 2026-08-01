@@ -1,0 +1,69 @@
+# kube-prometheus-stack — air-gap friendly defaults
+fullnameOverride: kps
+
+grafana:
+  adminPassword: "CHANGE_ME_GRAFANA"
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - grafana.corp.local
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.corp.local
+    annotations:
+      cert-manager.io/cluster-issuer: corp-ca-issuer
+  # Provision dashboards from ConfigMaps labeled grafana_dashboard=1
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+  image:
+    registry: registry.corp.local
+    repository: grafana/grafana
+  # Disable grafana.com downloads
+  plugins: []
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 200Gi
+    image: registry.corp.local/prometheus/prometheus:v3.1.0
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+alertmanager:
+  alertmanagerSpec:
+    image: registry.corp.local/prometheus/alertmanager:v0.28.0
+    storage:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+
+prometheusOperator:
+  image:
+    registry: registry.corp.local
+    repository: prometheus-operator/prometheus-operator
+
+prometheus-node-exporter:
+  image:
+    registry: registry.corp.local
+    repository: prometheus/node-exporter
+
+defaultRules:
+  create: true
+
+# Global imagePullSecrets where supported by subcharts
+global:
+  imagePullSecrets:
+    - name: harbor-pull-secret

@@ -1,0 +1,88 @@
+# Argo CD values — air-gapped GitOps controller
+# Chart: argo-cd
+
+global:
+  domain: argocd.corp.local
+  image:
+    repository: registry.corp.local/argoproj/argocd
+  imagePullSecrets:
+    - name: harbor-pull-secret
+
+server:
+  replicas: 2
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - argocd.corp.local
+    tls:
+      - secretName: argocd-tls
+        hosts:
+          - argocd.corp.local
+    annotations:
+      cert-manager.io/cluster-issuer: corp-ca-issuer
+      nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+  # Prefer insecure=false with proper TLS; adjust for your ingress pattern
+  extraArgs: []
+
+controller:
+  replicas: 1
+  # Increase for large app counts
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+repoServer:
+  replicas: 2
+  # Trust internal CA for GitLab HTTPS
+  volumes:
+    - name: corp-ca
+      configMap:
+        name: argocd-corp-ca
+  volumeMounts:
+    - name: corp-ca
+      mountPath: /etc/ssl/certs/corp-ca.crt
+      subPath: ca.crt
+      readOnly: true
+  env:
+    - name: SSL_CERT_FILE
+      value: /etc/ssl/certs/ca-certificates.crt
+
+applicationSet:
+  replicas: 1
+
+configs:
+  params:
+    # Air-gap: no telemetry
+    server.insecure: "false"
+  cm:
+    # Timeout / reconcile
+    timeout.reconciliation: 60s
+    # Example OIDC (internal IdP)
+    # oidc.config: |
+    #   name: CorpSSO
+    #   issuer: https://sso.corp.local/realms/platform
+    #   clientID: argocd
+    #   clientSecret: $oidc.clientSecret
+    #   requestedScopes: ["openid","profile","email","groups"]
+  rbac:
+    policy.default: role:readonly
+    policy.csv: |
+      g, platform-admins, role:admin
+      g, app-developers, role:readonly
+  repositories:
+    # Prefer managing via Secrets; example structure:
+    # - url: https://gitlab.corp.local/platform/gitops.git
+    #   name: gitops
+    #   type: git
+
+dex:
+  enabled: false # use external OIDC when available
+
+redis:
+  image:
+    repository: registry.corp.local/library/redis
+
+notifications:
+  enabled: false # enable when SMTP/webhook available internally

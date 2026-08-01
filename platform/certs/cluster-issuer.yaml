@@ -1,0 +1,49 @@
+# cert-manager ClusterIssuer backed by internal corporate CA
+# Requires Secret cert-manager/corp-ca-keypair (tls.crt + tls.key)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: corp-ca-issuer
+spec:
+  ca:
+    secretName: corp-ca-keypair
+---
+# Example Certificate for GitLab
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gitlab-tls
+  namespace: gitlab
+spec:
+  secretName: gitlab-tls
+  issuerRef:
+    name: corp-ca-issuer
+    kind: ClusterIssuer
+  dnsNames:
+    - gitlab.corp.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: harbor-tls
+  namespace: harbor
+spec:
+  secretName: harbor-tls
+  issuerRef:
+    name: corp-ca-issuer
+    kind: ClusterIssuer
+  dnsNames:
+    - registry.corp.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-tls
+  namespace: argocd
+spec:
+  secretName: argocd-tls
+  issuerRef:
+    name: corp-ca-issuer
+    kind: ClusterIssuer
+  dnsNames:
+    - argocd.corp.local

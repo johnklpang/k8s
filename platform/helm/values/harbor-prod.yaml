@@ -1,0 +1,93 @@
+# Harbor production values — air-gapped enterprise deployment
+# Chart: harbor (goharbor) — pin version via offline chart tarball
+# Why: TLS at ingress, MinIO-backed registry for multi-node durability, robots via post-install
+
+expose:
+  type: ingress
+  tls:
+    enabled: true
+    certSource: secret
+    secret:
+      secretName: harbor-tls
+  ingress:
+    hosts:
+      core: registry.corp.local
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: corp-ca-issuer
+      nginx.ingress.kubernetes.io/proxy-body-size: "0" # allow large image layers
+
+externalURL: https://registry.corp.local
+
+# Persist Harbor components
+persistence:
+  enabled: true
+  resourcePolicy: "keep"
+  persistentVolumeClaim:
+    registry:
+      size: 1Ti
+      storageClass: "" # set to site StorageClass
+    jobservice:
+      jobLog:
+        size: 20Gi
+    database:
+      size: 50Gi
+    redis:
+      size: 10Gi
+    trivy:
+      size: 50Gi # offline vulnerability DB
+
+# Prefer external MinIO for registry blobs in multi-AZ
+# Uncomment and configure when MinIO is ready:
+# imageChartStorage:
+#   type: s3
+#   s3:
+#     region: us-east-1
+#     bucket: harbor-registry
+#     accesskey: <from-secret>
+#     secretkey: <from-secret>
+#     regionendpoint: https://minio.corp.local
+#     secure: true
+
+harborAdminPassword: "CHANGE_ME_AFTER_INSTALL" # replace via sealed secret / external secret
+
+database:
+  type: internal
+
+redis:
+  type: internal
+
+trivy:
+  enabled: true
+  # Offline: mount mirrored DB; disable online updates
+  skipUpdate: true
+  offlineScan: true
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+
+# Rewrite all images to Harbor itself after first import circle-break:
+# Initially pull from preloaded node images / temporary local registry.
+image:
+  registry: registry.corp.local/goharbor
+  # tag left to chart defaults unless overridden
+
+updateStrategy:
+  type: RollingUpdate
+
+portal:
+  replicas: 2
+core:
+  replicas: 2
+jobservice:
+  replicas: 2
+registry:
+  replicas: 2
+
+# Proxy cleared for air-gap
+proxy:
+  httpProxy: ""
+  httpsProxy: ""
+  noProxy: "127.0.0.1,localhost,.corp.local,.svc,.cluster.local"

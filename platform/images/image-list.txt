@@ -1,0 +1,77 @@
+# Air-gap container image list (name:tag per line)
+# Rewrite destinations to registry.corp.local/<project>/... after import
+# Format: <source-image>
+
+# Core Kubernetes extras
+registry.k8s.io/metrics-server/metrics-server:v0.7.2
+registry.k8s.io/ingress-nginx/controller:v1.12.1
+registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.5.2
+registry.k8s.io/coredns/coredns:v1.11.3
+registry.k8s.io/etcd:3.5.16-0
+registry.k8s.io/kube-apiserver:v1.32.2
+registry.k8s.io/kube-controller-manager:v1.32.2
+registry.k8s.io/kube-scheduler:v1.32.2
+registry.k8s.io/kube-proxy:v1.32.2
+registry.k8s.io/pause:3.10
+
+# Cilium / MetalLB
+quay.io/cilium/cilium:v1.16.6
+quay.io/cilium/operator-generic:v1.16.6
+quay.io/metallb/controller:v0.14.9
+quay.io/metallb/speaker:v0.14.9
+
+# cert-manager
+quay.io/jetstack/cert-manager-controller:v1.16.2
+quay.io/jetstack/cert-manager-webhook:v1.16.2
+quay.io/jetstack/cert-manager-cainjector:v1.16.2
+
+# Harbor (pin to chart appVersion in air-gap promotion)
+goharbor/harbor-core:v2.12.2
+goharbor/harbor-jobservice:v2.12.2
+goharbor/harbor-portal:v2.12.2
+goharbor/harbor-registryctl:v2.12.2
+goharbor/registry-photon:v2.12.2
+goharbor/trivy-adapter-photon:v2.12.2
+goharbor/harbor-db:v2.12.2
+goharbor/redis-photon:v2.12.2
+goharbor/nginx-photon:v2.12.2
+
+# MinIO
+quay.io/minio/minio:RELEASE.2024-12-18T13-15-44Z
+quay.io/minio/mc:RELEASE.2024-11-21T17-21-54Z
+
+# Argo CD
+quay.io/argoproj/argocd:v2.14.2
+ghcr.io/dexidp/dex:v2.41.1
+redis:7.4.2
+
+# GitLab Runner
+gitlab/gitlab-runner:alpine-v17.8.0
+gitlab/gitlab-runner-helper:x86_64-v17.8.0
+
+# Observability
+quay.io/prometheus/prometheus:v3.1.0
+quay.io/prometheus/alertmanager:v0.28.0
+quay.io/prometheus/node-exporter:v1.8.2
+quay.io/prometheus-operator/prometheus-operator:v0.79.2
+grafana/grafana:11.4.0
+grafana/loki:3.3.2
+fluent/fluent-bit:3.2.4
+opensearchproject/opensearch:2.18.0
+opensearchproject/opensearch-dashboards:2.18.0
+
+# Velero
+velero/velero:v1.15.2
+
+# Sealed Secrets / Kyverno / Falco / Trivy
+bitnami/sealed-secrets-controller:0.27.3
+ghcr.io/kyverno/kyverno:v1.13.2
+falcosecurity/falco:0.40.0
+aquasec/trivy:0.58.1
+
+# Sample app bases (builders)
+library/nginx:1.27.3
+library/node:22-alpine
+library/python:3.13-slim
+library/eclipse-temurin:21-jre-alpine
+gcr.io/kaniko-project/executor:v1.23.2

@@ -1,0 +1,66 @@
+---
+# install-kubernetes.yml — install containerd + kubeadm stack from offline packages
+- name: Install containerd and Kubernetes packages
+  hosts: k8s
+  become: true
+  tasks:
+    - name: Install containerd from offline deb directory when present
+      ansible.builtin.shell: |
+        set -euo pipefail
+        if ls {{ offline_packages_dir }}/containerd*.deb >/dev/null 2>&1; then
+          dpkg -i {{ offline_packages_dir }}/containerd*.deb || apt-get -f install -y
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Ensure containerd config directory exists
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        mode: "0755"
+
+    - name: Write baseline containerd config if missing
+      ansible.builtin.shell: |
+        if [ ! -f /etc/containerd/config.toml ]; then
+          containerd config default > /etc/containerd/config.toml
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Enable SystemdCgroup for containerd
+      ansible.builtin.replace:
+        path: /etc/containerd/config.toml
+        regexp: 'SystemdCgroup = false'
+        replace: 'SystemdCgroup = true'
+      notify: Restart containerd
+
+    - name: Install kubeadm kubelet kubectl offline debs
+      ansible.builtin.shell: |
+        set -euo pipefail
+        dpkg -i {{ offline_packages_dir }}/kubelet*.deb \
+               {{ offline_packages_dir }}/kubectl*.deb \
+               {{ offline_packages_dir }}/kubeadm*.deb || apt-get -f install -y
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Enable kubelet
+      ansible.builtin.service:
+        name: kubelet
+        enabled: true
+
+    - name: Initialize control plane on first CP (manual gate)
+      ansible.builtin.debug:
+        msg: >
+          Run kubeadm init on cp-01 with --control-plane-endpoint={{ api_vip }}:6443
+          then join remaining CPs and workers. Keep join commands in an Ansible vault
+          or secure ops channel — not committed to Git.
+
+  handlers:
+    - name: Restart containerd
+      ansible.builtin.service:
+        name: containerd
+        state: restarted
+        enabled: true

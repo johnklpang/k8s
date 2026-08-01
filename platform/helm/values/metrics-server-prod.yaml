@@ -1,0 +1,19 @@
+# metrics-server — required for HPA resource metrics
+image:
+  repository: registry.corp.local/metrics-server/metrics-server
+  tag: v0.7.2
+
+args:
+  - --kubelet-preferred-address-types=InternalIP
+  - --kubelet-use-node-status-port
+  - --metric-resolution=15s
+  # In some lab CAs/kubelet setups you may need:
+  # - --kubelet-insecure-tls
+  # Prefer fixing kubelet certs over insecure mode in production.
+
+replicas: 2
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi

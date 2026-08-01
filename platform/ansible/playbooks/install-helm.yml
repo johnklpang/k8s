@@ -1,0 +1,24 @@
+---
+# install-helm.yml — install Helm CLI from offline binary bundle
+- name: Install Helm offline
+  hosts: control_plane[0]
+  become: true
+  tasks:
+    - name: Extract Helm binary
+      ansible.builtin.unarchive:
+        src: "{{ offline_binaries_dir }}/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        dest: /tmp
+        remote_src: true
+    - name: Install helm to /usr/local/bin
+      ansible.builtin.copy:
+        src: /tmp/linux-amd64/helm
+        dest: /usr/local/bin/helm
+        mode: "0755"
+        remote_src: true
+    - name: Verify helm
+      ansible.builtin.command: helm version
+      register: hv
+      changed_when: false
+    - name: Show helm version
+      ansible.builtin.debug:
+        var: hv.stdout

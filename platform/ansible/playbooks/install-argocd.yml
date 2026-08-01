@@ -1,0 +1,10 @@
+---
+# install-argocd.yml — invoke platform Argo CD installer
+- name: Install Argo CD via platform script
+  hosts: control_plane[0]
+  become: false
+  tasks:
+    - name: Run install-argocd.sh
+      ansible.builtin.command: ./platform/scripts/install/install-argocd.sh
+      args:
+        chdir: "{{ playbook_dir }}/../../.."

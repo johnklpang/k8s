@@ -1,0 +1,83 @@
+# Default values for flask
+replicaCount: 2
+
+image:
+  repository: registry.corp.local/apps/flask
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: harbor-pull-secret
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 5000
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: corp-ca-issuer
+  hosts:
+    - host: flask.apps.corp.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: flask-tls
+      hosts:
+        - flask.apps.corp.local
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+persistence:
+  enabled: false
+  size: 1Gi
+  storageClass: ""
+
+config:
+  APP_ENV: production
+  APP_PORT: "5000"
+
+# Secret values should be sealed in real usage
+secret:
+  APP_SECRET: "change-me"
+
+networkPolicy:
+  enabled: true
